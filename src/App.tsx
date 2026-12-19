@@ -441,7 +441,7 @@ export default function App() {
             className="flex items-center gap-2.5 text-left cursor-pointer whitespace-nowrap shrink-0"
           >
             <img
-              src="/icon.svg"
+              src={`${import.meta.env.BASE_URL}icon.svg`}
               alt=""
               className="w-8 h-8 rounded-lg shrink-0"
             />

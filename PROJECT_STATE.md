@@ -40,7 +40,7 @@
 
 ## 3. Esquema de Almacenamiento Local (localStorage)
 - **Claves:** `nucleo_cero_vico_save_v1` (ahora incluye `gamification`).
-- **Deploy GitHub Pages:** `.github/workflows/deploy.yml` + `VITE_BASE_PATH` en `vite.config.ts`.
+- **Deploy GitHub Pages:** `.github/workflows/deploy.yml` (`npm install`, `.nojekyll`, `VITE_BASE_PATH: ./`) + rutas relativas en `vite.config.ts`, `index.html`, `src/App.tsx` y registro SW seguro en `src/main.tsx`.
 - **Mini-Juegos y Gamificación (`src/components/ArcadeHubView.tsx`, `src/components/TrophiesView.tsx`):**
   - `src/components/minigames/MemoryGameView.tsx`: 20 niveles con giro 3D, pares progresivos, luces suaves y estrellas.
   - `src/components/minigames/PyramidGameView.tsx`: Pirámide de 10 niveles × 5 categorías (50 preguntas ES/EN/ZH en `src/data/pyramidQuestions.ts`) con comodines.
