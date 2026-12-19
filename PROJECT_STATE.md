@@ -39,5 +39,12 @@
   - `LevelsView.tsx` / `SettingsView.tsx` / `PeriodicTableView.tsx` / `GuideManualView.tsx` / `LuxAvatar.tsx` / `FloatingDock.tsx` / `FooterCredits.tsx`.
 
 ## 3. Esquema de Almacenamiento Local (localStorage)
-- **Clave:** `nucleo_cero_vico_save_v1`.
-- **Campos (`SaveState`):** `version`, `language`, `theme`, `highestUnlockedLevel` (`1..25`), `completedLevels`, `achievements`, `trapTriggersCount`, `inspectedElementIds`, `unlockedSecretLevels` (`101..103`), `unlockedPowers`, `activePower`, `selectedAvatarId`, `playerCallsign`, `voice`.
+- **Claves:** `nucleo_cero_vico_save_v1` (ahora incluye `gamification`).
+- **Deploy GitHub Pages:** `.github/workflows/deploy.yml` + `VITE_BASE_PATH` en `vite.config.ts`.
+- **Mini-Juegos y Gamificación (`src/components/ArcadeHubView.tsx`, `src/components/TrophiesView.tsx`):**
+  - `src/components/minigames/MemoryGameView.tsx`: 20 niveles con giro 3D, pares progresivos, luces suaves y estrellas.
+  - `src/components/minigames/PyramidGameView.tsx`: Pirámide de 10 niveles × 5 categorías (50 preguntas ES/EN/ZH en `src/data/pyramidQuestions.ts`) con comodines.
+  - `src/components/minigames/SequenceGameView.tsx`: Pulso Cuántico (secuencia armónica con Web Audio).
+  - `src/components/minigames/IsotopeGameView.tsx`: Caza de Isótopos (reflejos y combos).
+  - `src/data/minigamesData.ts` / `src/engine/minigamesEngine.ts` / `src/engine/minigamesEngine.test.ts`: Datos, rangos, 14 trofeos nuevos, 8 recompensas/auras y tests unitarios.
+- **Campos (`SaveState`):** `version`, `language`, `theme`, `highestUnlockedLevel` (`1..25`), `completedLevels`, `achievements`, `trapTriggersCount`, `inspectedElementIds`, `unlockedSecretLevels` (`101..103`), `unlockedPowers`, `activePower`, `selectedAvatarId`, `playerCallsign`, `gamification`, `voice`.

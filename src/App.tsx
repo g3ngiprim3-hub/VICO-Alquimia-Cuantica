@@ -1,18 +1,28 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { HardDriveDownload, Moon, Sun, WifiOff } from 'lucide-react';
+import { HardDriveDownload, Moon, Sun, Trophy, WifiOff } from 'lucide-react';
 import type {
   AvatarId,
   AvatarPowerId,
+  GamificationState,
   Language,
   LevelMeters,
   NavTab,
+  PyramidCategoryId,
   ReactorSeverity,
+  RewardId,
   SaveState,
+  TrophyId,
   VoiceProfileId,
   VoiceSettings,
 } from './types/game';
 import { getUiText } from './data/i18n';
 import { getLevelById, LEVELS_DATA } from './data/levels';
+import { REWARDS_CATALOG, TROPHIES_CATALOG } from './data/minigamesData';
+import {
+  canClaimReward,
+  createDefaultGamificationState,
+  evaluateGamificationTrophies,
+} from './engine/minigamesEngine';
 import {
   STORAGE_KEY,
   computeUnlockedAchievements,
@@ -28,6 +38,8 @@ import { LevelsView } from './components/LevelsView';
 import { PeriodicTableView } from './components/PeriodicTableView';
 import { GuideManualView } from './components/GuideManualView';
 import { SettingsView } from './components/SettingsView';
+import { ArcadeHubView } from './components/ArcadeHubView';
+import { TrophiesView } from './components/TrophiesView';
 import { FloatingDock } from './components/FloatingDock';
 import { FooterCredits } from './components/FooterCredits';
 
@@ -53,6 +65,12 @@ export default function App() {
   const [particleTempC, setParticleTempC] = useState<number>(-40);
   const [particleSeverity, setParticleSeverity] = useState<ReactorSeverity>('alert');
   const [burstKey, setBurstKey] = useState(0);
+  const [trophyToastId, setTrophyToastId] = useState<TrophyId | null>(null);
+
+  const gamification: GamificationState = useMemo(
+    () => saveState.gamification ?? createDefaultGamificationState(),
+    [saveState.gamification],
+  );
 
   const autostart = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -138,14 +156,174 @@ export default function App() {
         { levelIdCompleted: levelId, finalMeters },
       );
 
+      const prevGam = prev.gamification ?? createDefaultGamificationState();
+      const labXpGain = isSecretLvl ? 300 : 140;
+      const evaluated = evaluateGamificationTrophies({
+        ...prevGam,
+        xp: prevGam.xp + labXpGain,
+      });
+      if (evaluated.newlyUnlocked.length > 0) {
+        setTrophyToastId(evaluated.newlyUnlocked[0]);
+      }
+
       return {
         ...prev,
         highestUnlockedLevel: nextHighest,
         completedLevels: nextCompleted,
         achievements,
+        gamification: evaluated.nextState,
       };
     });
   };
+
+  useEffect(() => {
+    if (!trophyToastId) return;
+    const id = window.setTimeout(() => setTrophyToastId(null), 4200);
+    return () => window.clearTimeout(id);
+  }, [trophyToastId]);
+
+  const applyGamificationUpdate = useCallback(
+    (updater: (curr: GamificationState) => GamificationState) => {
+      setSaveState((prev) => {
+        const curr = prev.gamification ?? createDefaultGamificationState();
+        const updated = updater(curr);
+        const { nextState, newlyUnlocked } = evaluateGamificationTrophies(updated);
+        if (newlyUnlocked.length > 0) {
+          setTrophyToastId(newlyUnlocked[0]);
+          setBurstKey((k) => k + 1);
+        }
+        return { ...prev, gamification: nextState };
+      });
+    },
+    [],
+  );
+
+  const handleRecordMemoryWin = useCallback(
+    (params: {
+      level: number;
+      moves: number;
+      stars: 1 | 2 | 3;
+      xpEarned: number;
+      matchesFound: number;
+      bestCombo: number;
+    }) => {
+      applyGamificationUpdate((curr) => {
+        const prevStars = curr.memoryLevelStars[params.level] ?? 0;
+        const prevBestMoves = curr.memoryLevelBestMoves[params.level];
+        const nextBestMoves =
+          prevBestMoves === undefined ? params.moves : Math.min(prevBestMoves, params.moves);
+        const perfectLevels =
+          params.stars === 3 && !curr.memoryPerfectLevels.includes(params.level)
+            ? [...curr.memoryPerfectLevels, params.level]
+            : curr.memoryPerfectLevels;
+        const nextStreak = curr.currentStreak + params.bestCombo;
+        return {
+          ...curr,
+          xp: curr.xp + params.xpEarned,
+          totalMatches: curr.totalMatches + params.matchesFound,
+          currentStreak: nextStreak,
+          bestStreak: Math.max(curr.bestStreak, nextStreak),
+          memoryHighestLevel: Math.min(20, Math.max(curr.memoryHighestLevel, params.level + 1)),
+          memoryLevelStars: {
+            ...curr.memoryLevelStars,
+            [params.level]: Math.max(prevStars, params.stars),
+          },
+          memoryLevelBestMoves: {
+            ...curr.memoryLevelBestMoves,
+            [params.level]: nextBestMoves,
+          },
+          memoryPerfectLevels: perfectLevels,
+        };
+      });
+    },
+    [applyGamificationUpdate],
+  );
+
+  const handleRecordPyramidResult = useCallback(
+    (params: {
+      category: PyramidCategoryId | 'mixed';
+      highestTierReached: number;
+      won: boolean;
+      xpEarned: number;
+      correctCount: number;
+    }) => {
+      applyGamificationUpdate((curr) => {
+        const cleared =
+          params.won &&
+          params.category !== 'mixed' &&
+          !curr.pyramidClearedCategories.includes(params.category)
+            ? [...curr.pyramidClearedCategories, params.category]
+            : curr.pyramidClearedCategories;
+        return {
+          ...curr,
+          xp: curr.xp + params.xpEarned,
+          totalCorrectAnswers: curr.totalCorrectAnswers + params.correctCount,
+          pyramidHighestTier: Math.max(curr.pyramidHighestTier, params.highestTierReached),
+          pyramidClearedCategories: cleared,
+          pyramidWins: curr.pyramidWins + (params.won ? 1 : 0),
+        };
+      });
+    },
+    [applyGamificationUpdate],
+  );
+
+  const handleRecordSequenceResult = useCallback(
+    (params: { roundReached: number; score: number; xpEarned: number }) => {
+      applyGamificationUpdate((curr) => ({
+        ...curr,
+        xp: curr.xp + params.xpEarned,
+        sequenceBestRound: Math.max(curr.sequenceBestRound, params.roundReached),
+        sequenceBestScore: Math.max(curr.sequenceBestScore, params.score),
+      }));
+    },
+    [applyGamificationUpdate],
+  );
+
+  const handleRecordIsotopeResult = useCallback(
+    (params: { score: number; bestCombo: number; xpEarned: number }) => {
+      applyGamificationUpdate((curr) => ({
+        ...curr,
+        xp: curr.xp + params.xpEarned,
+        isotopeBestScore: Math.max(curr.isotopeBestScore, params.score),
+        isotopeBestCombo: Math.max(curr.isotopeBestCombo, params.bestCombo),
+      }));
+    },
+    [applyGamificationUpdate],
+  );
+
+  const handleClaimReward = useCallback(
+    (rewardId: RewardId) => {
+      const reward = REWARDS_CATALOG.find((r) => r.id === rewardId);
+      if (!reward) return;
+      applyGamificationUpdate((curr) => {
+        const check = canClaimReward(rewardId, curr);
+        if (!check.allowed) return curr;
+        return {
+          ...curr,
+          claimedRewards: [...curr.claimedRewards, rewardId],
+          equippedAura: reward.kind === 'aura' ? rewardId : curr.equippedAura,
+          equippedTitle: reward.kind === 'title' ? rewardId : curr.equippedTitle,
+        };
+      });
+    },
+    [applyGamificationUpdate],
+  );
+
+  const handleEquipReward = useCallback(
+    (rewardId: RewardId) => {
+      const reward = REWARDS_CATALOG.find((r) => r.id === rewardId);
+      if (!reward) return;
+      applyGamificationUpdate((curr) => {
+        if (!curr.claimedRewards.includes(rewardId)) return curr;
+        return {
+          ...curr,
+          equippedAura: reward.kind === 'aura' ? rewardId : curr.equippedAura,
+          equippedTitle: reward.kind === 'title' ? rewardId : curr.equippedTitle,
+        };
+      });
+    },
+    [applyGamificationUpdate],
+  );
 
   const handleUnlockPower = (powerId: AvatarPowerId) => {
     setSaveState((prev) => {
@@ -349,7 +527,7 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-24">
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-28">
         {activeTab === 'play' && (
           <LabPlayView
             level={activeLevel}
@@ -390,6 +568,31 @@ export default function App() {
               setActiveTab('play');
               window.scrollTo({ top: 0, behavior: 'auto' });
             }}
+          />
+        )}
+
+        {activeTab === 'arcade' && (
+          <ArcadeHubView
+            lang={lang}
+            gamification={gamification}
+            onGoTrophies={() => {
+              setActiveTab('trophies');
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            }}
+            onRecordMemoryWin={handleRecordMemoryWin}
+            onRecordPyramidResult={handleRecordPyramidResult}
+            onRecordSequenceResult={handleRecordSequenceResult}
+            onRecordIsotopeResult={handleRecordIsotopeResult}
+          />
+        )}
+
+        {activeTab === 'trophies' && (
+          <TrophiesView
+            lang={lang}
+            saveState={saveState}
+            gamification={gamification}
+            onClaimReward={handleClaimReward}
+            onEquipReward={handleEquipReward}
           />
         )}
 
@@ -466,6 +669,27 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Celebratory Trophy Unlock Toast */}
+      {trophyToastId && (
+        (() => {
+          const def = TROPHIES_CATALOG.find((item) => item.id === trophyToastId);
+          if (!def) return null;
+          return (
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed top-20 left-1/2 -translate-x-1/2 z-50 rounded-2xl border border-amber-400/70 bg-slate-950/95 text-white px-5 py-3 shadow-[0_0_40px_-6px_rgba(251,191,36,0.75)] flex items-center gap-3"
+            >
+              <Trophy className="w-5 h-5 text-amber-400 shrink-0" />
+              <div className="text-xs">
+                <div className="font-bold text-amber-300">{def.title[lang]}</div>
+                <div className="text-slate-300 font-mono">+{def.xpBonus} XP</div>
+              </div>
+            </div>
+          );
+        })()
       )}
 
       {/* Floating Console Navigation Dock */}

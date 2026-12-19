@@ -10,6 +10,11 @@ import type {
   SoundEffectType,
 } from '../types/game';
 
+import {
+  createDefaultGamificationState,
+  sanitizeGamificationState,
+} from './minigamesEngine';
+
 export const STORAGE_KEY = 'nucleo_cero_vico_save_v1';
 
 export function createDefaultSaveState(): SaveState {
@@ -27,6 +32,7 @@ export function createDefaultSaveState(): SaveState {
     activePower: null,
     selectedAvatarId: 'kael',
     playerCallsign: 'Kael-01',
+    gamification: createDefaultGamificationState(),
     voice: {
       profileByLang: {
         es: 'lux_standard',
@@ -276,6 +282,7 @@ export function validateSaveData(raw: unknown): SaveState | null {
     activePower: obj.activePower ?? null,
     selectedAvatarId,
     playerCallsign,
+    gamification: sanitizeGamificationState(obj.gamification),
     voice: {
       ...def.voice,
       ...(obj.voice && typeof obj.voice === 'object' ? obj.voice : {}),

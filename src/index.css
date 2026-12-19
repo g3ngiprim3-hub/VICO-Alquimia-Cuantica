@@ -85,9 +85,98 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-lab-shake,
   .animate-chromatic-glitch,
-  .animate-lux-float {
+  .animate-lux-float,
+  .animate-pair-burst,
+  .animate-trophy-sheen,
+  .animate-soft-aura {
     animation: none !important;
   }
+}
+
+/* 3D Memory Card Flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Soft luminous match glow */
+@keyframes pair-burst {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+.animate-pair-burst {
+  animation: pair-burst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes soft-aura {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.03);
+  }
+}
+
+.animate-soft-aura {
+  animation: soft-aura 4.6s ease-in-out infinite;
+}
+
+@keyframes trophy-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  60%, 100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-trophy-sheen {
+  animation: trophy-sheen 4.4s ease-in-out infinite;
+}
+
+@keyframes float-up-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(1.02);
+  }
+}
+
+.animate-float-up-fade {
+  animation: float-up-fade 1.1s ease-out forwards;
 }
 
 /* Custom sleek scrollbars */

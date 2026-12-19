@@ -1,6 +1,6 @@
 export type Language = 'es' | 'en' | 'zh';
 export type ThemeMode = 'dark' | 'light';
-export type NavTab = 'play' | 'levels' | 'periodic' | 'guide' | 'settings';
+export type NavTab = 'play' | 'levels' | 'arcade' | 'trophies' | 'periodic' | 'guide' | 'settings';
 export type LuxEmotion = 'neutral' | 'happy' | 'sarcastic' | 'alert' | 'shocked';
 export type ReactorSeverity = 'stable' | 'alert' | 'critical';
 export type CameraViewMode = 'third' | 'first';
@@ -362,6 +362,138 @@ export interface AchievementDef {
   iconName: 'shield' | 'flask' | 'flame' | 'trophy' | 'book' | 'zap' | 'atom' | 'award';
 }
 
+export type MiniGameId = 'memory' | 'pyramid' | 'sequence' | 'isotope';
+
+export type PyramidCategoryId =
+  | 'chemistry'
+  | 'physics'
+  | 'biology'
+  | 'space'
+  | 'quantum';
+
+export type TrophyRarity = 'bronze' | 'silver' | 'gold' | 'platinum' | 'mythic';
+
+export type TrophyId =
+  | 'memory_spark'
+  | 'memory_adept_5'
+  | 'memory_master_10'
+  | 'memory_legend_20'
+  | 'memory_flawless'
+  | 'pyramid_climber_5'
+  | 'pyramid_apex_10'
+  | 'pyramid_polymath'
+  | 'sequence_conductor'
+  | 'sequence_virtuoso'
+  | 'isotope_hunter'
+  | 'isotope_ace'
+  | 'xp_rising_star'
+  | 'xp_quantum_icon';
+
+export type RewardId =
+  | 'aura_cyan_pulse'
+  | 'aura_gold_solar'
+  | 'aura_prism_nova'
+  | 'title_alchemist'
+  | 'title_pyramid_sage'
+  | 'title_grandmaster'
+  | 'crest_memory_crown'
+  | 'crest_plasma_star';
+
+export type RewardKind = 'aura' | 'title' | 'crest';
+
+export interface RewardDef {
+  id: RewardId;
+  kind: RewardKind;
+  rarity: TrophyRarity;
+  xpCost: number;
+  requiredTrophyId?: TrophyId;
+  accentHex: string;
+  title: LocalizedText;
+  description: LocalizedText;
+}
+
+export interface TrophyDef {
+  id: TrophyId;
+  rarity: TrophyRarity;
+  category: 'memory' | 'pyramid' | 'sequence' | 'isotope' | 'prestige';
+  xpBonus: number;
+  target: number;
+  iconName: 'brain' | 'layers' | 'sparkles' | 'zap' | 'target' | 'crown' | 'gem' | 'star' | 'trophy' | 'award';
+  title: LocalizedText;
+  description: LocalizedText;
+}
+
+export interface MemoryLevelConfig {
+  level: number;
+  pairs: number;
+  cols: number;
+  theme: 'elements' | 'compounds' | 'cosmic' | 'energy' | 'quantum';
+  matchMode: 'symbol_symbol' | 'symbol_name' | 'formula_pair';
+  targetMoves: number;
+  timeLimitSec: number | null;
+  xpReward: number;
+  accentHex: string;
+  label: LocalizedText;
+}
+
+export interface MemoryCardDef {
+  uid: string;
+  pairId: string;
+  displayText: string;
+  subText: string;
+  symbolTag: string;
+  accentHex: string;
+  flipped: boolean;
+  matched: boolean;
+}
+
+export interface PyramidQuestionDef {
+  id: string;
+  tier: number; // 1..10
+  category: PyramidCategoryId;
+  prompt: LocalizedText;
+  options: [LocalizedText, LocalizedText, LocalizedText, LocalizedText];
+  correctIndex: 0 | 1 | 2 | 3;
+  hint: LocalizedText;
+  xpReward: number;
+}
+
+export interface IsotopeToken {
+  id: string;
+  symbol: string;
+  name: string;
+  isTarget: boolean;
+  isTrap: boolean;
+  xPct: number;
+  yPct: number;
+  spawnedAt: number;
+  ttlMs: number;
+  accentHex: string;
+}
+
+export interface GamificationState {
+  xp: number;
+  bestStreak: number;
+  currentStreak: number;
+  totalMatches: number;
+  totalCorrectAnswers: number;
+  memoryHighestLevel: number;
+  memoryLevelStars: Record<number, number>;
+  memoryLevelBestMoves: Record<number, number>;
+  memoryPerfectLevels: number[];
+  pyramidHighestTier: number;
+  pyramidClearedCategories: PyramidCategoryId[];
+  pyramidWins: number;
+  sequenceBestRound: number;
+  sequenceBestScore: number;
+  isotopeBestScore: number;
+  isotopeBestCombo: number;
+  unlockedTrophies: TrophyId[];
+  claimedRewards: RewardId[];
+  equippedAura: RewardId | null;
+  equippedTitle: RewardId | null;
+}
+
 export interface SaveState {
   version: number;
   language: Language;
@@ -376,5 +508,7 @@ export interface SaveState {
   activePower: AvatarPowerId | null;
   selectedAvatarId?: AvatarId;
   playerCallsign?: string;
+  gamification?: GamificationState;
   voice: VoiceSettings;
 }
+
