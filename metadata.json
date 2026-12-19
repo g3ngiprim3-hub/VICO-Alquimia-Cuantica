@@ -1,0 +1,6 @@
+{
+  "name": "Núcleo Cero: VICO Alquimia Cuántica",
+  "description": "Videojuego educativo de laboratorio cuántico y química interactiva con simulación física, motor de audio procedural y voces multilingües.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
